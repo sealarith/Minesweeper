@@ -1,0 +1,5 @@
+---
+triple:          'arm64-apple-darwin'
+binary-path:     '/Users/seal/Desktop/projects/cpp/project10/minesweep'
+relocations:     []
+...
