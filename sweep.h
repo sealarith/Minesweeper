@@ -46,10 +46,10 @@ struct sweep{
 
     void timer_ends(){
         then = time(0);
-
+        
         double elapsed_time = difftime(then, now); 
-        bestTime_stats(elapsed_time);
-
+        bestTime = elapsed_time;
+        
         int mins = 0, hrs = 0;
         if (elapsed_time >= 60)
         {
@@ -62,31 +62,6 @@ struct sweep{
         cout << "\nTime played: " << mins << " min . " << elapsed_time << " second.\n";
 
     }
-
-    // void timer_ends(time_t now){
-    //     time_t then;
-    //     then = time(0);
-
-
-    //     double elapsed_time = difftime(then, now); 
-    //     //double elapsed_time = 13472389;
-
-    //     double mins = 0, hrs = 0, day = 0;
-    //     if (elapsed_time >= 60)
-    //     {
-    //         mins = elapsed_time / 60;
-    //         if (mins >= 60)
-    //         {
-    //             hrs = mins / 60;
-    //             if (hrs >= 24)
-    //             {
-    //                 day = hrs / 24;
-    //             }
-    //         }
-    //     }
-    //     //cout << "\nTime recorded: " << elapsed_time << " second.\n";
-    //     cout << "\nIt has been " << day << " day . " << hrs << " hour . " << mins << " min . " << elapsed_time << " second.\n";
-    // }
 
     void print(){
         int num = 0;
@@ -335,7 +310,7 @@ struct sweep{
             if (r >=ROW || c >=COL || r<0 || c<0){
                 cout << "Enter 0 to 8.\n";
             }else if (reveal[r][c]!='_'){
-                cout << "You already reveal this cell.";
+                cout << "\nYou already reveal this cell.\n";
             }else{
                 reveal_grid(r, c);
             }
@@ -343,8 +318,8 @@ struct sweep{
             bool win = true;
             if (grid[r][c]=='*'){
                 cout << "You lose!";
-                loss_stat();
                 timer_ends();
+                get_stats(!win);
                 break;
             }
             for (int i=0;i<ROW;i++){
@@ -356,72 +331,12 @@ struct sweep{
             }
             if (win){
                 cout << "You win!";
-                win_stats();
                 timer_ends();
+                get_stats(win);
                 break;
             }
         }
     }
-
-    int gamesPlayed = 0; 
-    int gamesWon = 0; 
-    int bestTime = 0 ;
-    double winRate= 0; 
-    int gameLose = 0;
-
-    void win_stats(){
-        gamesPlayed++;
-        gamesWon++;
-        
-        fstream outFile;          
-        outFile.open("data.txt", ios::in | ios::out | ios::app);
-        if (!outFile){
-            cerr << "Error: Could not open file to write.\n";      // cerr is for output errors messages.
-        }
-        outFile << gamesPlayed << endl;
-        outFile << gamesWon;
-        outFile.close();
-
-        // winRate;
-    }
-
-    void bestTime_stats(int time){
-        
-    }
-
-    void loss_stat(){
-        gamesPlayed++;
-        gameLose++;
-
-    }
-
-    void show_stats(){
-
-        string gamesP, gamesW, bestT, winR, gameL;
-
-        fstream file;
-        file.open("data.txt", ios::in | ios::out | ios::app);
-        if (!file){
-            cerr << "Error! File is not opening.\n";
-        }   
-        
-        file.seekg(0, ios::beg);
-        while (getline(file, gamesP)){      //read line by line from file
-            cout << gamesP << endl;
-            cout << gamesW;
-        }
-        
-
-        file.close();
-    }
-
-    void clear_stats(){
-
-    }
-
-
-
-
 
     /*logic: 
        row-1,col-1      row-1, col        row-1, col+1
@@ -431,6 +346,125 @@ struct sweep{
        row+1, col-1      row+1, col       row+1, col+1
     */
 
+    int gamesPlayed; 
+    int gamesWon; 
+    int bestTime;
+    double winRate; 
+    int gamesLose;
+
+    void get_stats(bool win){
+        int fil_time;
+        double winRate_dummy;
+
+
+        fstream file;
+        file.open("data.txt");
+        if (!file){
+            cerr << "Error! file is not opening.";
+        }
+        file.clear();
+        file.seekg(0, ios::beg);
+        if (file >> gamesPlayed >> gamesWon >> fil_time >> winRate_dummy >> gamesLose){
+            //loaded the pre-exited value 
+        }else{
+            gamesPlayed = 0; 
+            gamesWon = 0; 
+            bestTime = 0;
+            winRate = 0; 
+            gamesLose= 0;
+        }
+
+        gamesPlayed++;
+        if (win){
+            gamesWon++;
+            winRate = ((double)gamesWon / gamesPlayed) * 100;
+            if (fil_time != 0 && fil_time < bestTime){
+                bestTime = fil_time;
+            }
+            send_stats(win);
+        }else{
+            gamesLose++;
+            winRate = winRate_dummy;
+            bestTime = fil_time;
+            send_stats(win);
+        }
+
+        file.close();
+    }
+
+    void send_stats(bool result){
+
+        ofstream file;
+        file.open("data.txt");
+        if (!file){
+            cerr << "Error! file is not opening.";
+        }
+
+        file.clear();
+
+        file << gamesPlayed << endl;
+        file << gamesWon << endl;
+        file << bestTime << endl;
+        file << winRate << endl; 
+        file << gamesLose;
+
+        file.close();
+        
+    }
+
+    void show_stats(){
+
+        fstream file;
+        file.open("data.txt");
+        if (!file){
+            cerr << "Error! file is not opening.";
+        }
+        file.clear();
+        file.seekg(0, ios::beg);
+        if (file >> gamesPlayed >> gamesWon >> bestTime >> winRate >> gamesLose){
+            //loaded the pre-exited value 
+        }else{
+            gamesPlayed = 0; 
+            gamesWon = 0; 
+            bestTime = 0;
+            winRate = 0; 
+            gamesLose= 0;
+        }
+
+        int time_dummy = bestTime;
+        int mins = 0;
+        if (time_dummy >= 60)
+        {
+            mins = time_dummy / 60;
+            time_dummy -= 60;
+        }
+
+        cout << "\n-----Statistics------\n";
+        cout << "gamesPlayed: " << gamesPlayed << endl; 
+        cout << "gamesWon: " << gamesWon << endl; 
+        cout << "bestTime: " << mins << " min . " << time_dummy << " second.\n";
+        cout << "winRate: " << winRate << "%" << endl;
+        cout << "gamesLose: " << gamesLose << endl;  
+
+        file.close();
+    }
+
+    void clear_stats(){
+        fstream file;
+        file.open("data.txt", ios::in | ios::out | ios::trunc);           // ios::trunc (truncate flag) is used to instantly wipes everything inside the file the moment it open. 
+        if (!file){
+            cerr << "Error! File is not opening.\n";
+        }   
+
+        for (int i=0; i<5;i++){
+            file << 0;
+            if (i<4){
+                file << endl;
+            }
+        }
+        cout << "\nstats is cleared.\n";
+        file.close();
+    }
 
 };
 
